@@ -1,0 +1,7 @@
+type: postgresql
+mode: standalone
+cluster:
+  instances: 1
+  serviceAccountName: existing-sa
+backups:
+  enabled: false

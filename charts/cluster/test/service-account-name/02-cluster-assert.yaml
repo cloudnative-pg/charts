@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: sa-name-test-cluster
+spec:
+  serviceAccountName: existing-sa
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sa-name-test-cluster-1
+spec:
+  serviceAccountName: existing-sa
