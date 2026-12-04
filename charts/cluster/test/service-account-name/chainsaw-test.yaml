@@ -1,0 +1,48 @@
+##
+# Tests that the instance pods run under an existing service account referenced by
+# cluster.serviceAccountName, and that the chart rejects it with cluster.serviceAccountTemplate
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: service-account-name
+spec:
+  timeouts:
+    apply: 1s
+    assert: 10s
+    cleanup: 1m
+    exec: 5m
+  steps:
+    - name: Reject serviceAccountName together with serviceAccountTemplate
+      try:
+        - script:
+            content: |
+              if helm template sa-name-test ../../ \
+                --values ./02-cluster.yaml \
+                --set cluster.serviceAccountTemplate.metadata.annotations.foo=bar; then
+                echo "the chart must fail when both serviceAccountName and serviceAccountTemplate are set"
+                exit 1
+              fi
+    - name: Install a cluster using an existing service account
+      try:
+        - apply:
+            file: ./01-service_account.yaml
+        - script:
+            content: |
+              helm upgrade \
+                --install \
+                --namespace $NAMESPACE \
+                --values ./02-cluster.yaml \
+                --wait \
+                sa-name-test ../../
+        - script:
+            content: |
+              kubectl --namespace $NAMESPACE wait --for=condition=ready clusters.postgresql.cnpg.io/sa-name-test-cluster --timeout=180s
+        - assert:
+            file: ./02-cluster-assert.yaml
+        - error:
+            file: ./02-cluster-error.yaml
+    - name: Cleanup
+      try:
+        - script:
+            content: |
+              helm uninstall --namespace $NAMESPACE sa-name-test
