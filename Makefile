@@ -4,7 +4,7 @@
 PROJECT_DIR := $(shell dirname $(abspath $(lastword $(MAKEFILE_LIST))))
 LOCALBIN    ?= $(PROJECT_DIR)/bin
 # renovate: datasource=github-releases depName=norwoodj/helm-docs
-HELM_DOCS_VERSION ?= v1.14.2
+HELM_DOCS_VERSION ?= v1.15.1
 # renovate: datasource=github-releases depName=dadav/helm-schema
 HELM_SCHEMA_VERSION ?= 0.24.0
 HELM_SCHEMA_FLAGS ?= -a --no-dependencies --skip-auto-generation title,required,additionalProperties
