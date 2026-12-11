@@ -1,0 +1,5 @@
+# The operator must not generate a service account named after the cluster
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-name-test-cluster
