@@ -113,6 +113,18 @@ set `crds.create=false` on all but the first installation.
 > be watched by at most one operator, whether single-namespace or cluster-wide. See the
 > [operator configuration](https://cloudnative-pg.io/documentation/current/operator_conf/) documentation.
 
+### In-tree Barman Cloud backup and recovery
+
+Operator 1.32.0 drops the in-tree Barman Cloud backup and recovery (`barmanObjectStore` in `.spec.backup` or
+`.spec.externalClusters`) in favor of the [Barman Cloud Plugin](https://cloudnative-pg.io/plugin-barman-cloud/).
+From that version, a pre-upgrade hook `Job` fails the upgrade while a `Cluster` watched by the operator
+still uses them, and lists those clusters in its logs. A recovery object store left in `.spec.externalClusters`
+does not block the upgrade once the cluster has completed its recovery, unless it is a replica cluster.
+[Migrate them to the plugin](https://cloudnative-pg.io/plugin-barman-cloud/docs/migration/) before upgrading.
+
+The check uses the `inTreeBackupCheck.image` image, which must be reachable from the cluster, and is skipped
+when `rbac.create` is `false`. Set `inTreeBackupCheck.enabled=false` to disable it.
+
 
 Uninstalling
 ------------

@@ -1,0 +1,157 @@
+{{/*
+The operator no longer supports the in-tree Barman Cloud backup and recovery
+from 1.32.0: fail the upgrade while a watched Cluster still uses them.
+*/}}
+{{- if and .Values.inTreeBackupCheck.enabled .Values.rbac.create (semverCompare ">=1.32.0-0" .Chart.AppVersion) }}
+{{- $name := printf "%s-in-tree-backup-check" (include "cloudnative-pg.fullname" . | trunc 42 | trimSuffix "-") }}
+{{- $namespaces := include "cloudnative-pg.watchedNamespaces" . | fromJsonArray }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ include "cloudnative-pg.namespace" . }}
+  labels:
+    {{- include "cloudnative-pg.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "-1"
+    {{- with .Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- /* A ClusterRole when the operator watches every namespace, a Role per watched namespace otherwise. */}}
+{{- range $namespace := $namespaces | default (list "") }}
+{{- $scope := empty $namespace | ternary "Cluster" "" }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $scope }}Role
+metadata:
+  name: {{ $name }}
+  {{- with $namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels:
+    {{- include "cloudnative-pg.labels" $ | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "-1"
+    {{- with $.Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+rules:
+- apiGroups:
+  - postgresql.cnpg.io
+  resources:
+  - clusters
+  verbs:
+  - list
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: {{ $scope }}RoleBinding
+metadata:
+  name: {{ $name }}
+  {{- with $namespace }}
+  namespace: {{ . }}
+  {{- end }}
+  labels:
+    {{- include "cloudnative-pg.labels" $ | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-weight": "-1"
+    {{- with $.Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: {{ $scope }}Role
+  name: {{ $name }}
+subjects:
+- kind: ServiceAccount
+  name: {{ $name }}
+  namespace: {{ include "cloudnative-pg.namespace" $ }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  namespace: {{ include "cloudnative-pg.namespace" . }}
+  labels:
+    {{- include "cloudnative-pg.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+    "helm.sh/hook-output-log-policy": hook-failed
+    {{- with .Values.commonAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  backoffLimit: 0
+  # Fail instead of hanging when the pod cannot start.
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      serviceAccountName: {{ $name }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+      - name: check
+        image: "{{ .Values.inTreeBackupCheck.image.repository }}:{{ .Values.inTreeBackupCheck.image.tag }}"
+        imagePullPolicy: {{ .Values.inTreeBackupCheck.image.pullPolicy }}
+        securityContext:
+          {{- toYaml .Values.containerSecurityContext | nindent 10 }}
+        command:
+        - sh
+        - -euc
+        - |
+          # Argo CD also runs this hook on the first install, before the CRDs exist.
+          resources=$(kubectl api-resources --api-group=postgresql.cnpg.io --output=name)
+          echo "$resources" | grep -qx clusters.postgresql.cnpg.io || exit 0
+
+          name='{.metadata.namespace}/{.metadata.name}'
+          end='{"\n"}{end}'
+          backup="{range .items[?(@.spec.backup.barmanObjectStore)]}$name$end"
+          state='{.status.currentPrimary}|{.spec.replica.source}|{.spec.replica.enabled}'
+          recovery="{range .items[?(@.spec.externalClusters[*].barmanObjectStore)]}$name|$state$end"
+          found=$(for scope in "$@"; do
+            # errexit does not apply inside a command substitution.
+            kubectl get clusters.postgresql.cnpg.io "$scope" --output=jsonpath="$backup$recovery" || exit 1
+          done)
+          # A recovery object store is only in use until the cluster has its first primary, or by a replica cluster.
+          clusters=$(echo "$found" |
+            awk -F'|' 'NF == 1 || $2 == "" || ($3 != "" && $4 != "false") { print "  " $1 }' | sort -u)
+          [ -n "$clusters" ] || exit 0
+
+          cat <<EOF
+          ERROR: this version of CloudNativePG no longer supports the in-tree Barman Cloud backup and
+          recovery (barmanObjectStore in .spec.backup, or in .spec.externalClusters of a cluster that
+          is still recovering or is a replica cluster), still used by:
+          $clusters
+          Migrate these clusters to the Barman Cloud Plugin before upgrading:
+          https://cloudnative-pg.io/plugin-barman-cloud/docs/migration/
+          EOF
+          exit 1
+        - sh
+        args:
+        {{- range $namespaces }}
+        - --namespace={{ . }}
+        {{- else }}
+        - --all-namespaces
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
