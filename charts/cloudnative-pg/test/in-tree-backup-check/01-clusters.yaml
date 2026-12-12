@@ -1,0 +1,59 @@
+# The check only reads the Cluster objects: skip their reconciliation, so that no instance is created.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: in-tree-backup
+  annotations:
+    cnpg.io/reconciliationLoop: disabled
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  backup:
+    barmanObjectStore:
+      destinationPath: s3://in-tree-backup/
+      s3Credentials:
+        inheritFromIAMRole: true
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: in-tree-recovery
+  annotations:
+    cnpg.io/reconciliationLoop: disabled
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    recovery:
+      source: origin
+  externalClusters:
+    - name: origin
+      barmanObjectStore:
+        destinationPath: s3://in-tree-recovery/
+        s3Credentials:
+          inheritFromIAMRole: true
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: in-tree-replica
+  annotations:
+    cnpg.io/reconciliationLoop: disabled
+spec:
+  instances: 1
+  storage:
+    size: 1Gi
+  bootstrap:
+    recovery:
+      source: origin
+  replica:
+    enabled: true
+    source: origin
+  externalClusters:
+    - name: origin
+      barmanObjectStore:
+        destinationPath: s3://in-tree-replica/
+        s3Credentials:
+          inheritFromIAMRole: true

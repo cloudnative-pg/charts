@@ -179,6 +179,37 @@
       },
       "type": "array"
     },
+    "inTreeBackupCheck": {
+      "description": "Pre-upgrade check for the in-tree Barman Cloud backup and recovery, which the\noperator no longer supports from 1.32.0.",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "description": "Specifies whether upgrades to operator 1.32.0 or later should fail while\na watched `Cluster` still uses the in-tree Barman Cloud backup or recovery:\n`barmanObjectStore` in `.spec.backup`, or in `.spec.externalClusters` while\nthe cluster is recovering or is a replica cluster. The check runs as a\npre-upgrade hook `Job` and requires `rbac.create`.",
+          "type": "boolean"
+        },
+        "image": {
+          "properties": {
+            "pullPolicy": {
+              "default": "IfNotPresent",
+              "type": "string"
+            },
+            "repository": {
+              "default": "docker.io/alpine/kubectl",
+              "description": "The image running the check, which must provide `sh` and `kubectl`.",
+              "type": "string"
+            },
+            "tag": {
+              "default": "1.37.3",
+              "type": "string"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "monitoring": {
       "properties": {
         "grafanaDashboard": {

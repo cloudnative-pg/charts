@@ -242,6 +242,21 @@ podDisruptionBudget:
   # Kubernetes default (`IfHealthyBudget`).
   unhealthyPodEvictionPolicy: ""
 
+# Pre-upgrade check for the in-tree Barman Cloud backup and recovery, which the
+# operator no longer supports from 1.32.0.
+inTreeBackupCheck:
+  # -- Specifies whether upgrades to operator 1.32.0 or later should fail while
+  # a watched `Cluster` still uses the in-tree Barman Cloud backup or recovery:
+  # `barmanObjectStore` in `.spec.backup`, or in `.spec.externalClusters` while
+  # the cluster is recovering or is a replica cluster. The check runs as a
+  # pre-upgrade hook `Job` and requires `rbac.create`.
+  enabled: true
+  image:
+    # -- The image running the check, which must provide `sh` and `kubectl`.
+    repository: docker.io/alpine/kubectl
+    tag: "1.37.3"
+    pullPolicy: IfNotPresent
+
 monitoring:
 
   # -- Specifies whether the monitoring should be enabled. Requires Prometheus Operator CRDs.

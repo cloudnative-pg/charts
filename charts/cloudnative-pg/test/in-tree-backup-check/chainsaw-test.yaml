@@ -1,0 +1,100 @@
+##
+# This test verifies that upgrading to an operator without in-tree Barman Cloud backup and recovery support
+# (1.32.0 or later) fails while a cluster still uses them, and succeeds once none does.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: in-tree-backup-check
+spec:
+  description: Block upgrades while clusters use in-tree backups
+  timeouts:
+    apply: 1s
+    assert: 5m
+    exec: 5m
+    cleanup: 2m
+  catch:
+    - script:
+        content: kubectl describe clusters.postgresql.cnpg.io --all-namespaces
+    - script:
+        content: kubectl describe jobs,pods --namespace cnpg-system
+  steps:
+    - name: Create the operator namespace
+      try:
+        - script:
+            content: |
+              kubectl create namespace cnpg-system --dry-run=client -o yaml | kubectl apply -f -
+      cleanup:
+        - script:
+            content: |
+              kubectl delete namespace cnpg-system --ignore-not-found --wait=false
+    - name: Verify that the check passes before the CRDs exist
+      try:
+        - script:
+            # Argo CD runs pre-upgrade hooks on the first install as well. The check is only rendered from
+            # operator 1.32.0, whatever the appVersion of this chart.
+            content: |
+              set -e
+              helm package ../../ --app-version 1.32.0 --destination /tmp/in-tree-backup-check
+              helm template --namespace cnpg-system --is-upgrade --show-only templates/in-tree-backup-check.yaml \
+                cnpg /tmp/in-tree-backup-check/cloudnative-pg-*.tgz > /tmp/in-tree-backup-check/check.yaml
+              kubectl apply --filename /tmp/in-tree-backup-check/check.yaml
+              kubectl wait --namespace cnpg-system --for condition=complete --timeout 2m jobs --all
+              kubectl delete --filename /tmp/in-tree-backup-check/check.yaml
+    - name: Install the last operator supporting in-tree backups
+      try:
+        - script:
+            content: |
+              helm upgrade \
+                --install \
+                --namespace cnpg-system \
+                --wait \
+                --repo https://cloudnative-pg.github.io/charts \
+                --version 0.30.0 \
+                cnpg cloudnative-pg
+      cleanup:
+        - script:
+            content: |
+              helm uninstall --namespace cnpg-system --ignore-not-found cnpg
+    - name: Deploy clusters using in-tree backup and recovery
+      try:
+        - apply:
+            file: ./01-clusters.yaml
+        - script:
+            # A replica cluster keeps using its recovery object store once it has a primary.
+            content: |
+              kubectl patch clusters.postgresql.cnpg.io in-tree-replica --namespace $NAMESPACE --subresource status \
+                --type merge --patch '{"status": {"currentPrimary": "in-tree-replica-1"}}'
+    - name: Verify that the upgrade fails
+      try:
+        - script:
+            content: |
+              helm upgrade --namespace cnpg-system cnpg /tmp/in-tree-backup-check/cloudnative-pg-*.tgz
+            check:
+              ($error != null): true
+              (contains($stderr, join('/', [$namespace, 'in-tree-backup']))): true
+              (contains($stderr, join('/', [$namespace, 'in-tree-recovery']))): true
+              (contains($stderr, join('/', [$namespace, 'in-tree-replica']))): true
+    - name: Stop using in-tree backup and recovery
+      try:
+        - script:
+            # The recovery object stores stay in place: they are no longer used once the recovery is over.
+            content: |
+              set -e
+              kubectl patch clusters.postgresql.cnpg.io in-tree-backup --namespace $NAMESPACE \
+                --type json --patch '[{"op": "remove", "path": "/spec/backup"}]'
+              kubectl patch clusters.postgresql.cnpg.io in-tree-recovery --namespace $NAMESPACE --subresource status \
+                --type merge --patch '{"status": {"currentPrimary": "in-tree-recovery-1"}}'
+              kubectl patch clusters.postgresql.cnpg.io in-tree-replica --namespace $NAMESPACE \
+                --type merge --patch '{"spec": {"replica": {"enabled": false}}}'
+    - name: Verify that the upgrade succeeds and cleans up the check
+      try:
+        - script:
+            # No --wait: the operator image of that version may not exist yet.
+            content: |
+              helm upgrade --namespace cnpg-system cnpg /tmp/in-tree-backup-check/cloudnative-pg-*.tgz
+        - error:
+            resource:
+              apiVersion: batch/v1
+              kind: Job
+              metadata:
+                namespace: cnpg-system

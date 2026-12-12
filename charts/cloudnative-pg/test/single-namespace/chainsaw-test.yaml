@@ -61,3 +61,20 @@ spec:
               kind: Pod
               metadata:
                 namespace: test-ignore
+    - name: Verify that the in-tree backup check is namespace-scoped
+      try:
+        - script:
+            # The check is only rendered from operator 1.32.0, whatever the appVersion of this chart. No
+            # --wait: the operator image of that version may not exist yet.
+            content: |
+              set -e
+              helm package ../../ --app-version 1.32.0 --destination /tmp/single-namespace
+              helm upgrade \
+                --namespace single-install \
+                --set config.clusterWide=false \
+                cnpg /tmp/single-namespace/cloudnative-pg-*.tgz
+              helm get hooks --namespace single-install cnpg
+            check:
+              ($error == null): true
+              (contains($stdout, 'RoleBinding')): true
+              (contains($stdout, 'ClusterRole')): false
