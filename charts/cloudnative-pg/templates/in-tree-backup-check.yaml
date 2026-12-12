@@ -125,9 +125,10 @@ spec:
             # errexit does not apply inside a command substitution.
             kubectl get clusters.postgresql.cnpg.io "$scope" --output=jsonpath="$backup$recovery" || exit 1
           done)
-          # A recovery object store is only in use until the cluster has its first primary, or by a replica cluster.
+          # A backup match only prints the name. A recovery object store is only in use until the cluster has
+          # its first primary, or by a replica cluster.
           clusters=$(echo "$found" |
-            awk -F'|' 'NF == 1 || $2 == "" || ($3 != "" && $4 != "false") { print "  " $1 }' | sort -u)
+            awk -F'|' '$1 != "" && ($2 == "" || ($3 != "" && $4 != "false")) { print "  " $1 }' | sort -u)
           [ -n "$clusters" ] || exit 0
 
           cat <<EOF
