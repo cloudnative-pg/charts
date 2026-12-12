@@ -108,13 +108,15 @@ set `crds.create=false` on all but the first installation.
 
 Operator 1.32.0 drops the in-tree Barman Cloud backup and recovery (`barmanObjectStore` in `.spec.backup` or
 `.spec.externalClusters`) in favor of the [Barman Cloud Plugin](https://cloudnative-pg.io/plugin-barman-cloud/).
-From that version, a pre-upgrade hook `Job` fails the upgrade while a `Cluster` watched by the operator
-still uses them, and lists those clusters in its logs. A recovery object store left in `.spec.externalClusters`
+From that version, a pre-upgrade hook `Job` fails the upgrade from an earlier operator while a `Cluster` watched
+by the operator still uses them, and lists those clusters in its logs. A recovery object store left in `.spec.externalClusters`
 does not block the upgrade once the cluster has completed its recovery, unless it is a replica cluster.
 [Migrate them to the plugin](https://cloudnative-pg.io/plugin-barman-cloud/docs/migration/) before upgrading.
 
 The check uses the `inTreeBackupCheck.image` image, which must be reachable from the cluster, and is skipped
-when `rbac.create` is `false`. Set `inTreeBackupCheck.enabled=false` to disable it.
+when `rbac.create` is `false`. It no longer runs once the installed operator is 1.32.0 or later, unless the
+chart is rendered without access to the cluster, as Argo CD does: set `inTreeBackupCheck.enabled=false` to
+disable it.
 
 Uninstalling
 ------------
@@ -165,7 +167,7 @@ Kubernetes: `>=1.29.0-0`
 | image.repository | string | `"ghcr.io/cloudnative-pg/cloudnative-pg"` |  |
 | image.tag | string | `""` | Overrides the image tag whose default is the chart appVersion. |
 | imagePullSecrets | list | `[]` |  |
-| inTreeBackupCheck.enabled | bool | `true` | Specifies whether upgrades to operator 1.32.0 or later should fail while a watched `Cluster` still uses the in-tree Barman Cloud backup or recovery: `barmanObjectStore` in `.spec.backup`, or in `.spec.externalClusters` while the cluster is recovering or is a replica cluster. The check runs as a pre-upgrade hook `Job` and requires `rbac.create`. |
+| inTreeBackupCheck.enabled | bool | `true` | Specifies whether upgrades from an operator older than 1.32.0 to 1.32.0 or later should fail while a watched `Cluster` still uses the in-tree Barman Cloud backup or recovery: `barmanObjectStore` in `.spec.backup`, or in `.spec.externalClusters` while the cluster is recovering or is a replica cluster. The check runs as a pre-upgrade hook `Job` and requires `rbac.create`. |
 | inTreeBackupCheck.image.pullPolicy | string | `"IfNotPresent"` |  |
 | inTreeBackupCheck.image.repository | string | `"docker.io/alpine/kubectl"` | The image running the check, which must provide `sh` and `kubectl`. |
 | inTreeBackupCheck.image.tag | string | `"1.37.3"` |  |

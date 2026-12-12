@@ -1,8 +1,12 @@
 {{/*
 The operator no longer supports the in-tree Barman Cloud backup and recovery
-from 1.32.0: fail the upgrade while a watched Cluster still uses them.
+from 1.32.0: fail the upgrade from an earlier version while a watched Cluster
+still uses them.
 */}}
 {{- if and .Values.inTreeBackupCheck.enabled .Values.rbac.create (semverCompare ">=1.32.0-0" .Chart.AppVersion) }}
+{{- /* The installed operator is unknown without cluster access (helm template, Argo CD): the check is then kept. */}}
+{{- $installed := lookup "apps/v1" "Deployment" (include "cloudnative-pg.namespace" .) (include "cloudnative-pg.fullname" .) }}
+{{- if semverCompare "<1.32.0-0" (dig "metadata" "labels" "app.kubernetes.io/version" "0.0.0" $installed) }}
 {{- $name := printf "%s-in-tree-backup-check" (include "cloudnative-pg.fullname" . | trunc 42 | trimSuffix "-") }}
 {{- $namespaces := include "cloudnative-pg.watchedNamespaces" . | fromJsonArray }}
 ---
@@ -155,4 +159,5 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- end }}
 {{- end }}

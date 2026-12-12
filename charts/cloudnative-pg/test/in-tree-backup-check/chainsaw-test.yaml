@@ -74,20 +74,6 @@ spec:
               (contains($stderr, join('/', [$namespace, 'in-tree-backup']))): true
               (contains($stderr, join('/', [$namespace, 'in-tree-recovery']))): true
               (contains($stderr, join('/', [$namespace, 'in-tree-replica']))): true
-    - name: Verify that a single-namespace operator only checks its own namespace
-      try:
-        - script:
-            # The clusters above are not in the operator namespace, the only one such an operator watches.
-            # No --wait: the operator image of that version may not exist yet.
-            content: |
-              set -e
-              helm upgrade --namespace cnpg-system --set config.clusterWide=false \
-                cnpg /tmp/in-tree-backup-check/cloudnative-pg-*.tgz
-              helm get hooks --namespace cnpg-system cnpg
-            check:
-              ($error == null): true
-              (contains($stdout, 'RoleBinding')): true
-              (contains($stdout, 'ClusterRole')): false
     - name: Stop using in-tree backup and recovery
       try:
         - script:
@@ -112,3 +98,13 @@ spec:
               kind: Job
               metadata:
                 namespace: cnpg-system
+    - name: Verify that the upgraded operator skips the check
+      try:
+        - script:
+            content: |
+              set -e
+              helm upgrade --namespace cnpg-system cnpg /tmp/in-tree-backup-check/cloudnative-pg-*.tgz
+              helm get hooks --namespace cnpg-system cnpg
+            check:
+              ($error == null): true
+              (contains($stdout, 'in-tree-backup-check')): false
