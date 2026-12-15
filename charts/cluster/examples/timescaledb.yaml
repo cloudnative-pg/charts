@@ -1,8 +1,10 @@
+# TimescaleDB (Apache 2.0 edition) provided by the CNPG `timescaledb-oss` extension image.
+# Requires PostgreSQL 18 and Kubernetes with the ImageVolume feature. See docs/TimescaleDB.md.
 type: timescaledb
 mode: standalone
 version:
-  postgresql: "15.7"
-  timescaledb: "2.15"
+  postgresql: "18"
+  timescaledb: "2.32.0"
 cluster:
   instances: 1
 backups:

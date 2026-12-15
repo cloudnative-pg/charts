@@ -19,4 +19,13 @@ spec:
         args:
           - |
             apk --no-cache add postgresql-client
+            set -e
             test "$(psql $DB_URI -t -c 'SELECT EXISTS (SELECT FROM pg_extension WHERE extname = '\''timescaledb'\'')' --csv -q 2>/dev/null)" = "t"
+            echo "timescaledb extension exists"
+            psql $DB_URI -c '\dx'
+            test "$(psql $DB_URI -t -c 'SHOW timescaledb.license' --csv -q 2>/dev/null)" = "apache"
+            echo "Apache 2.0 edition in use"
+            psql $DB_URI -v ON_ERROR_STOP=1 -c 'CREATE TABLE IF NOT EXISTS sensor_data (time timestamptz NOT NULL, sensor_id integer, temperature double precision)'
+            psql $DB_URI -v ON_ERROR_STOP=1 -c 'SELECT create_hypertable('\''sensor_data'\'', '\''time'\'', if_not_exists => true)'
+            test "$(psql $DB_URI -t -c 'SELECT count(*) FROM timescaledb_information.hypertables WHERE hypertable_name = '\''sensor_data'\''' --csv -q 2>/dev/null)" = "1"
+            echo "hypertable created"

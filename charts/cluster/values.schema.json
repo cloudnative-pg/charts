@@ -542,7 +542,7 @@
         "postgresql": {
           "properties": {
             "extensions": {
-              "description": "List of [image volume extensions](https://cloudnative-pg.io/docs/current/imagevolume_extensions/) to load in the cluster pod",
+              "description": "List of [image volume extensions](https://cloudnative-pg.io/docs/current/imagevolume_extensions/) to load in the cluster pod.\nWith `type: timescaledb` the `timescaledb-oss` extension is added automatically.",
               "items": {
                 "required": []
               },
@@ -1519,9 +1519,67 @@
       "required": [],
       "type": "object"
     },
+    "timescaledb": {
+      "description": "TimescaleDB configuration, only used with `type: timescaledb`.\nTimescaleDB is provided by the CNPG `timescaledb-oss` extension image (Apache 2.0 edition, no TSL features such as\ncompression, continuous aggregates or retention policies), mounted as an image volume extension on top of the\nstandard CNPG PostgreSQL image. Requires PostgreSQL 18 and Kubernetes with the `ImageVolume` feature.\nSee docs/TimescaleDB.md.",
+      "properties": {
+        "distribution": {
+          "default": "trixie",
+          "description": "Debian release of the default PostgreSQL and `timescaledb-oss` images. One of `trixie`, `bookworm`.",
+          "enum": [
+            "trixie",
+            "bookworm"
+          ],
+          "type": "string"
+        },
+        "extension": {
+          "properties": {
+            "enabled": {
+              "default": true,
+              "description": "Allow the chart to add the `timescaledb-oss` image volume extension to the cluster. It is added\nautomatically with the chart's default PostgreSQL image. When you supply your own image\n(`cluster.imageName` or an image catalog), which may already contain TimescaleDB, it is only added if\n`timescaledb.extension.image.reference` or `timescaledb.extension.fromCatalog` is set.",
+              "type": "boolean"
+            },
+            "fromCatalog": {
+              "default": false,
+              "description": "Resolve the `timescaledb-oss` extension image from the image catalog used by the cluster\n(`cluster.imageCatalogRef` or `imageCatalog.images`) instead of an explicit image reference.\nRequires CloudNativePG 1.29+ and a catalog that provides the `timescaledb-oss` extension.",
+              "type": "boolean"
+            },
+            "image": {
+              "properties": {
+                "pullPolicy": {
+                  "default": "",
+                  "description": "Extension image pull policy. One of Always, Never or IfNotPresent. Not used with `fromCatalog`.",
+                  "type": "string"
+                },
+                "reference": {
+                  "default": "",
+                  "description": "Override the `timescaledb-oss` extension image reference. It must match the PostgreSQL major version\nand Debian release of the PostgreSQL image. Defaults to\n`ghcr.io/cloudnative-pg/timescaledb-oss:\u003cversion.timescaledb\u003e-\u003cPostgreSQL major\u003e-\u003ctimescaledb.distribution\u003e`\nwith the chart's default PostgreSQL image.",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "telemetryLevel": {
+          "default": "off",
+          "description": "Value of the `timescaledb.telemetry_level` PostgreSQL parameter. Set to an empty string to leave it unset.",
+          "type": "string"
+        },
+        "useDeprecatedHAImage": {
+          "default": false,
+          "description": "DEPRECATED: run the `timescale/timescaledb-ha` image as the PostgreSQL operand, as in previous chart releases.\nThat image is distributed under the Timescale License (TSL) and this option will be removed in the next major\nchart release. Use it only to keep existing clusters running while migrating, see docs/TimescaleDB.md.",
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
     "type": {
       "default": "postgresql",
-      "description": "Type of the CNPG database. Available types:\n* `postgresql`\n* `postgis`\n* `timescaledb`",
+      "description": "Type of the CNPG database. Available types:\n* `postgresql`\n* `postgis`\n* `timescaledb` - PostgreSQL 18 with the Apache 2.0 edition of TimescaleDB, see the `timescaledb` section",
       "type": "string"
     },
     "version": {
@@ -1537,8 +1595,8 @@
           "type": "string"
         },
         "timescaledb": {
-          "default": "2.15",
-          "description": "If using TimescaleDB, specify the version",
+          "default": "",
+          "description": "If using TimescaleDB, specify the full version of the `timescaledb-oss` extension image, e.g. `2.32.0`.\nDefaults to the version the chart was released with: pin it to control when TimescaleDB is upgraded.",
           "type": "string"
         }
       },

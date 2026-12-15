@@ -102,9 +102,17 @@ Cluster Configuration
 
 ### Database types
 
-Currently the chart supports two database types. These are configured via the `type` parameter. These are:
+Currently the chart supports three database types. These are configured via the `type` parameter. These are:
 * `postgresql` - A standard PostgreSQL database.
 * `postgis` - A PostgreSQL database with the PostGIS extension installed.
+* `timescaledb` - A PostgreSQL 18 database with the Apache 2.0 edition of TimescaleDB, loaded from the CNPG
+  `timescaledb-oss` extension image. See the [TimescaleDB docs](./docs/TimescaleDB.md) for the requirements and limitations.
+
+> [!WARNING]
+> The `timescale/timescaledb-ha` image used by previous chart releases for `type: timescaledb` is **deprecated**, as it
+> is distributed under the Timescale License (TSL). It is only available behind the `timescaledb.useDeprecatedHAImage`
+> opt-in and will be removed in the next major chart release. In-place migration is not supported: follow the
+> [migration guide](./docs/TimescaleDB.md#migrating-from-timescaledb-ha).
 
 Depending on the type the chart will use a different Docker image and fill in some initial setup, like extension installation.
 

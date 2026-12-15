@@ -1,4 +1,8 @@
 type: timescaledb
+version:
+  postgresql: "18"
+  # Pinned: the asserts check the extension image tag, which must not follow the chart default
+  timescaledb: "2.32.0"
 mode: standalone
 
 cluster:
@@ -8,6 +12,9 @@ cluster:
 
 backups:
   enabled: true
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
 
   provider: s3
   endpointURL: "https://object-store-svc.object-store.svc.cluster.local:9000"

@@ -28,9 +28,11 @@ via a GitOps solution or directly via Helm is up to you. The following sections 
 
 ### Choosing the database type
 
-Currently the chart supports two database types. These are configured via the `type` parameter. These are:
+Currently the chart supports three database types. These are configured via the `type` parameter. These are:
 * `postgresql` - A standard PostgreSQL database.
 * `postgis` - A PostgreSQL database with the PostGIS extension installed.
+* `timescaledb` - A PostgreSQL 18 database with the Apache 2.0 edition of TimescaleDB, loaded from the CNPG
+  `timescaledb-oss` extension image. See the [TimescaleDB docs](./TimescaleDB.md) for the requirements and limitations.
 
 Depending on the type the chart will use a different Docker image and fill in some initial setup, like extension installation.
 

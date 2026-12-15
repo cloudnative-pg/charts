@@ -2,5 +2,14 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: recovery-backup-pitr-cluster
+spec:
+  imageName: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
+  postgresql:
+    shared_preload_libraries:
+      - timescaledb
+    extensions:
+      - name: timescaledb-oss
+        image:
+          reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-18-trixie
 status:
   readyInstances: 2

@@ -1,6 +1,9 @@
 ##
-# This test sets up a timescale cluster with Rustfs backups and ensured that timescale extensions are installed and
+# This test sets up a timescale cluster with Rustfs backups (via the barman-cloud plugin, as the default `minimal`
+# PostgreSQL image does not ship Barman Cloud) and ensured that timescale extensions are installed and
 # PITR recovery is enabled and working.
+# TimescaleDB is provided by the CNPG `timescaledb-oss` image volume extension, which needs PostgreSQL 18+ and a
+# Kubernetes cluster with the ImageVolume feature (on by default since 1.35).
 apiVersion: chainsaw.kyverno.io/v1alpha1
 kind: Test
 metadata:
@@ -55,31 +58,29 @@ spec:
             kind: Job
         - podLogs:
             selector: batch.kubernetes.io/job-name=data-test
+    - name: Create a backup
+      try:
+        - apply:
+            file: ./04-backup.yaml
+        - apply:
+            file: ./04-checkpoint.yaml
+        - assert:
+            file: ./04-backup_completed-assert.yaml
     - name: Write some data to the cluster
       timeouts:
         apply: 1s
         assert: 30s
       try:
         - apply:
-            file: 04-data_write.yaml
+            file: 05-data_write.yaml
         - assert:
-            file: 04-data_write-assert.yaml
+            file: 05-data_write-assert.yaml
       catch:
         - describe:
             apiVersion: batch/v1
             kind: Job
         - podLogs:
             selector: batch.kubernetes.io/job-name=data-test
-    - name: Create a backup
-      try:
-        - apply:
-            file: ./05-backup.yaml
-        - assert:
-            file: ./05-backup_running-assert.yaml
-        - apply:
-            file: ./05-checkpoint.yaml
-        - assert:
-            file: ./05-backup_completed-assert.yaml
     - name: Write more data to the database after the backup
       try:
         - apply:
