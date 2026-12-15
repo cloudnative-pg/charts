@@ -1,4 +1,8 @@
 type: timescaledb
+version:
+  postgresql: "18"
+  # Pinned: the asserts check the extension image tag, which must not follow the chart default
+  timescaledb: "2.32.0"
 mode: recovery
 
 cluster:
@@ -7,8 +11,10 @@ cluster:
     size: 256Mi
 
 recovery:
-  method: backup
-  backupName: "post-init-backup"
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+  clusterName: "timescale-cluster"
   provider: s3
   endpointURL: "https://object-store-svc.object-store.svc.cluster.local:9000"
   endpointCA:
@@ -29,6 +35,9 @@ recovery:
 
 backups:
   enabled: true
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   provider: s3
   endpointURL: "https://object-store-svc.object-store.svc.cluster.local:9000"
   endpointCA:

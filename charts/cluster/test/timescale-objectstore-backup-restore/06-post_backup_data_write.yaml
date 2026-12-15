@@ -23,5 +23,11 @@ spec:
         args:
          - |
            apk --no-cache add postgresql-client
+           # Fail the Job (and let restartPolicy retry it) if any statement fails, rather than reporting the
+           # exit status of the last command only
+           set -e
            DB_URI=$(echo $DB_URI | sed "s|/\*|/|" )
-           psql "$DB_URI" -c "CREATE TABLE mybadtable (id serial PRIMARY KEY);"
+           # IF NOT EXISTS keeps a retry from failing forever when the table was created by an earlier attempt
+           psql "$DB_URI" -v ON_ERROR_STOP=1 -c "CREATE TABLE IF NOT EXISTS mybadtable (id serial PRIMARY KEY);"
+           # Ship the WAL holding the commit above, so that PITR recovery does not have to wait for archive_timeout
+           psql "$DB_URI" -v ON_ERROR_STOP=1 -c "SELECT pg_switch_wal();"

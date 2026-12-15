@@ -114,3 +114,14 @@ Configuration
 {{- else if lt (int .Values.cluster.instances) 3 -}}
   {{- include "cluster.color-warning" "Warning! Single instance redundancy available only. Instance failure will put the cluster at risk.\n" }}
 {{ end -}}
+
+{{- if eq .Values.type "timescaledb" }}
+{{ if .Values.timescaledb.useDeprecatedHAImage }}
+  {{- include "cluster.color-error" "DEPRECATED! timescaledb.useDeprecatedHAImage runs the `timescale/timescaledb-ha` image, which is distributed under the\nTimescale License (TSL) and will be removed from this chart in the next major release. Migrate to a new cluster\nusing the CNPG `timescaledb-oss` extension image. In-place migration is not supported, see docs/TimescaleDB.md:\nhttps://github.com/cloudnative-pg/charts/blob/main/charts/cluster/docs/TimescaleDB.md\n" }}
+{{- else if or (eq (include "cluster.useTimescaleDBExtension" .) "true") (eq (include "cluster.usesCustomImage" .) "false") }}
+  {{- include "cluster.color-warning" "Notice: TimescaleDB is provided by the Apache 2.0 edition (`timescaledb-oss`). Features under the Timescale License\n(TSL), such as compression/columnstore, continuous aggregates and retention policies, are NOT available, and the\nextensions bundled with `timescaledb-ha` (PostGIS, pgvector, toolkit, ...) are not included. See docs/TimescaleDB.md:\nhttps://github.com/cloudnative-pg/charts/blob/main/charts/cluster/docs/TimescaleDB.md\n" }}
+{{- end }}
+{{- if and (eq (include "cluster.useTimescaleDBExtension" .) "true") (eq (include "cluster.timescaledbImageSource" .) "chart") (empty .Values.version.timescaledb) }}
+{{ include "cluster.color-warning" (printf "Warning! version.timescaledb is not set: this release uses the chart's default TimescaleDB %s, which changes with chart\nreleases. The extension image holds a single TimescaleDB version, so a chart upgrade that moves the default breaks every\ndatabase using the extension until `ALTER EXTENSION timescaledb UPDATE` is run in it. Pin it to control when that happens:\n  --set-string version.timescaledb=%s\n" (include "cluster.timescaledbVersion" .) (include "cluster.timescaledbVersion" .)) }}
+{{- end }}
+{{- end }}

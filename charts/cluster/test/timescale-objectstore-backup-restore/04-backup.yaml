@@ -3,6 +3,8 @@ kind: Backup
 metadata:
   name: post-init-backup
 spec:
-  method: barmanObjectStore
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
   cluster:
     name: timescale-cluster

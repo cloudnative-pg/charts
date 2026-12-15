@@ -12,5 +12,9 @@ spec:
     {{- range $image := .Values.imageCatalog.images }}
     - image: {{ $image.image }}
       major: {{ $image.major }}
+      {{- with $image.extensions }}
+      extensions:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     {{- end }}
 {{- end }}

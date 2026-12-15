@@ -8,16 +8,54 @@ namespaceOverride: ""
 # -- Type of the CNPG database. Available types:
 # * `postgresql`
 # * `postgis`
-# * `timescaledb`
+# * `timescaledb` - PostgreSQL 18 with the Apache 2.0 edition of TimescaleDB, see the `timescaledb` section
 type: postgresql
 
 version:
   # -- PostgreSQL major version to use
   postgresql: "16"
-  # -- If using TimescaleDB, specify the version
-  timescaledb: "2.15"
+  # -- If using TimescaleDB, specify the full version of the `timescaledb-oss` extension image, e.g. `2.32.0`.
+  # Defaults to the version the chart was released with: pin it to control when TimescaleDB is upgraded.
+  timescaledb: ""
   # -- If using PostGIS, specify the version
   postgis: "3.4"
+
+# TimescaleDB configuration, only used with `type: timescaledb`.
+# TimescaleDB is provided by the CNPG `timescaledb-oss` extension image (Apache 2.0 edition, no TSL features such as
+# compression, continuous aggregates or retention policies), mounted as an image volume extension on top of the
+# standard CNPG PostgreSQL image. Requires PostgreSQL 18 and Kubernetes with the `ImageVolume` feature.
+# See docs/TimescaleDB.md.
+timescaledb:
+  # @schema
+  # type: string
+  # enum: [trixie, bookworm]
+  # @schema
+  # -- Debian release of the default PostgreSQL and `timescaledb-oss` images. One of `trixie`, `bookworm`.
+  distribution: trixie
+  extension:
+    # -- Allow the chart to add the `timescaledb-oss` image volume extension to the cluster. It is added
+    # automatically with the chart's default PostgreSQL image. When you supply your own image
+    # (`cluster.imageName` or an image catalog), which may already contain TimescaleDB, it is only added if
+    # `timescaledb.extension.image.reference` or `timescaledb.extension.fromCatalog` is set.
+    enabled: true
+    image:
+      # -- Override the `timescaledb-oss` extension image reference. It must match the PostgreSQL major version
+      # and Debian release of the PostgreSQL image. Defaults to
+      # `ghcr.io/cloudnative-pg/timescaledb-oss:<version.timescaledb>-<PostgreSQL major>-<timescaledb.distribution>`
+      # with the chart's default PostgreSQL image.
+      reference: ""
+      # -- Extension image pull policy. One of Always, Never or IfNotPresent. Not used with `fromCatalog`.
+      pullPolicy: ""
+    # -- Resolve the `timescaledb-oss` extension image from the image catalog used by the cluster
+    # (`cluster.imageCatalogRef` or `imageCatalog.images`) instead of an explicit image reference.
+    # Requires CloudNativePG 1.29+ and a catalog that provides the `timescaledb-oss` extension.
+    fromCatalog: false
+  # -- Value of the `timescaledb.telemetry_level` PostgreSQL parameter. Set to an empty string to leave it unset.
+  telemetryLevel: "off"
+  # -- DEPRECATED: run the `timescale/timescaledb-ha` image as the PostgreSQL operand, as in previous chart releases.
+  # That image is distributed under the Timescale License (TSL) and this option will be removed in the next major
+  # chart release. Use it only to keep existing clusters running while migrating, see docs/TimescaleDB.md.
+  useDeprecatedHAImage: false
 
 # -- Cluster mode of operation. Available modes:
 # * `standalone` - default mode. Creates new or updates an existing CNPG cluster.
@@ -442,7 +480,8 @@ cluster:
     shared_preload_libraries: []
       # - pgaudit
 
-    # -- List of [image volume extensions](https://cloudnative-pg.io/docs/current/imagevolume_extensions/) to load in the cluster pod
+    # -- List of [image volume extensions](https://cloudnative-pg.io/docs/current/imagevolume_extensions/) to load in the cluster pod.
+    # With `type: timescaledb` the `timescaledb-oss` extension is added automatically.
     extensions: []
 
     # -- PostgreSQL LDAP configuration (see https://cloudnative-pg.io/documentation/current/postgresql_conf/#ldap-configuration)
@@ -755,7 +794,11 @@ imageCatalog:
   # -- List of images to be provisioned in an image catalog.
   images: []
     # - image: ghcr.io/your_repo/your_image:your_tag
-    #   major: 16
+    #   major: 18
+    #   extensions:  # Optional, CloudNativePG 1.29+
+    #     - name: timescaledb-oss
+    #       image:
+    #         reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-18-trixie
 
 # -- List of PgBouncer poolers
 poolers: []

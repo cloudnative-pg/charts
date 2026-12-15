@@ -1,3 +1,4 @@
+{{- include "cluster.validateTimescaleDB" . -}}
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -113,13 +114,17 @@ spec:
     synchronous:
       {{- toYaml . | nindent 6 }}
     {{- end }}
-    {{- with .Values.cluster.postgresql.parameters }}
+    {{- $parameters := .Values.cluster.postgresql.parameters | default dict }}
+    {{- if and (eq (include "cluster.useTimescaleDBExtension" .) "true") .Values.timescaledb.telemetryLevel }}
+    {{- $parameters = merge (deepCopy $parameters) (dict "timescaledb.telemetry_level" (toString .Values.timescaledb.telemetryLevel)) }}
+    {{- end }}
+    {{- with $parameters }}
     parameters:
       {{- toYaml . | nindent 6 }}
     {{- end }}
-    {{- with .Values.cluster.postgresql.extensions }}
+    {{- with (include "cluster.extensions" .) }}
     extensions:
-      {{- toYaml . | nindent 6 }}
+      {{- . | nindent 6 }}
     {{- end }}
 
   {{- with .Values.cluster.replicationSlots }}

@@ -1,4 +1,6 @@
-{{- if eq (include "cluster.useTimescaleDBDefaults" .) "true" -}}
+{{- /* DEPRECATED: legacy `timescale/timescaledb-ha` path, only rendered with `timescaledb.useDeprecatedHAImage`. To be removed in the next major chart release. */ -}}
+{{- if eq (include "cluster.useTimescaleDBHADefaults" .) "true" -}}
+{{- $tsVersion := include "cluster.timescaledbVersion" . }}
 apiVersion: postgresql.cnpg.io/v1
 kind: ImageCatalog
 metadata:
@@ -10,17 +12,17 @@ metadata:
 spec:
   images:
     - major: 12
-      image: timescale/timescaledb-ha:pg12-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg12-ts{{ $tsVersion }}
     - major: 13
-      image: timescale/timescaledb-ha:pg13-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg13-ts{{ $tsVersion }}
     - major: 14
-      image: timescale/timescaledb-ha:pg14-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg14-ts{{ $tsVersion }}
     - major: 15
-      image: timescale/timescaledb-ha:pg15-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg15-ts{{ $tsVersion }}
     - major: 16
-      image: timescale/timescaledb-ha:pg16-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg16-ts{{ $tsVersion }}
     - major: 17
-      image: timescale/timescaledb-ha:pg17-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg17-ts{{ $tsVersion }}
     - major: 18
-      image: timescale/timescaledb-ha:pg18-ts{{ .Values.version.timescaledb }}
+      image: timescale/timescaledb-ha:pg18-ts{{ $tsVersion }}
 {{ end }}

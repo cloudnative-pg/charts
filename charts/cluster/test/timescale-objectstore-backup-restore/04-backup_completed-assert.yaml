@@ -5,6 +5,8 @@ metadata:
 spec:
   cluster:
     name: timescale-cluster
-  method: barmanObjectStore
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
 status:
   phase: completed

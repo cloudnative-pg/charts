@@ -1,0 +1,23 @@
+# TimescaleDB with the `timescaledb-oss` extension image resolved from an image catalog (CloudNativePG 1.29+).
+# To use an existing catalog instead, e.g. the official `postgresql-minimal-trixie` ClusterImageCatalog,
+# drop the `imageCatalog` section and set `cluster.imageCatalogRef`.
+type: timescaledb
+mode: standalone
+version:
+  postgresql: "18"
+cluster:
+  instances: 1
+timescaledb:
+  extension:
+    fromCatalog: true
+imageCatalog:
+  create: true
+  images:
+    - major: 18
+      image: ghcr.io/cloudnative-pg/postgresql:18-minimal-trixie
+      extensions:
+        - name: timescaledb-oss
+          image:
+            reference: ghcr.io/cloudnative-pg/timescaledb-oss:2.32.0-18-trixie
+backups:
+  enabled: false
