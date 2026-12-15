@@ -44,7 +44,7 @@
       "properties": {
         "clusterWide": {
           "default": true,
-          "description": "This option determines if the operator is responsible for observing\nevents across the entire Kubernetes cluster or if its focus should be\nnarrowed down to the specific namespace within which it has been deployed.",
+          "description": "This option determines if the operator is responsible for observing\nevents across the entire Kubernetes cluster or if its focus should be\nnarrowed down to the specific namespace within which it has been deployed.\nWhen `false`, webhook configurations and cluster-scoped RBAC objects are\nsuffixed with the namespace, and webhooks only intercept the watched\nnamespaces. Requires operator \u003e= 1.30.0. See \"Single namespace\ninstallation\" in the README.",
           "type": "boolean"
         },
         "create": {
@@ -298,6 +298,74 @@
     },
     "podAnnotations": {
       "description": "Annotations to be added to the pod.",
+      "required": [],
+      "type": "object"
+    },
+    "podDisruptionBudget": {
+      "description": "Pod disruption budget for the operator. Exactly one of `minAvailable` or\n`maxUnavailable` must be set when enabled. This does not configure the\ndisruption budgets managed by CloudNativePG for database clusters.",
+      "not": {
+        "properties": {
+          "maxUnavailable": {
+            "required": [],
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "minAvailable": {
+            "required": [],
+            "type": [
+              "integer",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "minAvailable",
+          "maxUnavailable"
+        ]
+      },
+      "properties": {
+        "enabled": {
+          "default": false,
+          "description": "Specifies whether the pod disruption budget should be created.",
+          "type": "boolean"
+        },
+        "maxUnavailable": {
+          "default": "null",
+          "description": "Maximum number or percentage of operator pods that may be unavailable.\nMutually exclusive with `minAvailable`.",
+          "minimum": 0,
+          "pattern": "^([0-9]|[1-9][0-9]|100)%$",
+          "required": [],
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "minAvailable": {
+          "default": 1,
+          "description": "Minimum number or percentage of operator pods that must remain available.\nMutually exclusive with `maxUnavailable`.",
+          "minimum": 0,
+          "pattern": "^([0-9]|[1-9][0-9]|100)%$",
+          "required": [],
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "unhealthyPodEvictionPolicy": {
+          "default": "",
+          "description": "Policy for evicting unhealthy operator pods. An empty value uses the\nKubernetes default (`IfHealthyBudget`).",
+          "enum": [
+            "",
+            "IfHealthyBudget",
+            "AlwaysAllow"
+          ],
+          "required": []
+        }
+      },
       "required": [],
       "type": "object"
     },
