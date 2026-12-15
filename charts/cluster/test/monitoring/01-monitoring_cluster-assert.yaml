@@ -18,6 +18,8 @@ spec:
       customQueriesConfigMap:
         - name: monitoring-cluster-monitoring
           key: custom-queries
+        - name: monitoring-cluster-monitoring
+          key: monitoring-cluster-monitoring-logical-replication
       enablePodMonitor: false
   bootstrap:
     initdb:
