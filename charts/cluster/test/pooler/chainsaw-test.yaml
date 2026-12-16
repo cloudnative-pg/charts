@@ -11,6 +11,8 @@ spec:
     cleanup: 1m
   steps:
     - name: Install the non-default configuration cluster
+      timeouts:
+        assert: 3m
       try:
         - script:
             content: |

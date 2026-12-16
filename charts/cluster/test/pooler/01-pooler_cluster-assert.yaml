@@ -1,3 +1,10 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pooler-cluster
+status:
+  readyInstances: 2
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
