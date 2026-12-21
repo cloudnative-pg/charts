@@ -139,6 +139,13 @@ spec:
     {{- end }}
   {{- end }}
 
+  {{- with .Values.cluster.serviceAccountName }}
+  {{- if $.Values.cluster.serviceAccountTemplate }}
+    {{- fail "cluster.serviceAccountName and cluster.serviceAccountTemplate are mutually exclusive" }}
+  {{- end }}
+  serviceAccountName: {{ . | quote }}
+  {{- end }}
+
   {{- with .Values.cluster.serviceAccountTemplate }}
   serviceAccountTemplate:
     {{- toYaml . | nindent 4 }}
