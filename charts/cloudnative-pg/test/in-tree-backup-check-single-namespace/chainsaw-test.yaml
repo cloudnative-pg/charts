@@ -1,0 +1,76 @@
+##
+# This test verifies that a single-namespace operator only checks its own namespace for in-tree Barman Cloud
+# backup and recovery when upgrading to 1.32.0 or later.
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: in-tree-backup-check-single-namespace
+spec:
+  description: Block single-namespace upgrades while watched clusters use in-tree backups
+  timeouts:
+    apply: 1s
+    assert: 5m
+    exec: 5m
+    cleanup: 2m
+  catch:
+    - script:
+        content: kubectl describe clusters.postgresql.cnpg.io --all-namespaces
+    - script:
+        content: kubectl describe jobs,pods --namespace cnpg-system
+  steps:
+    - name: Install the last operator supporting in-tree backups in single-namespace mode
+      try:
+        - script:
+            content: |
+              helm upgrade \
+                --install \
+                --namespace cnpg-system \
+                --create-namespace \
+                --set config.clusterWide=false \
+                --wait \
+                --repo https://cloudnative-pg.github.io/charts \
+                --version 0.30.0 \
+                cnpg cloudnative-pg
+      cleanup:
+        - script:
+            content: |
+              helm uninstall --namespace cnpg-system --ignore-not-found cnpg
+              kubectl delete namespace cnpg-system --ignore-not-found --wait=false
+    - name: Deploy clusters using in-tree backup and recovery inside and outside the operator namespace
+      try:
+        - apply:
+            file: ../in-tree-backup-check/01-clusters.yaml
+        - script:
+            content: |
+              kubectl apply --namespace cnpg-system --filename ../in-tree-backup-check/01-clusters.yaml
+    - name: Verify that the upgrade fails for the clusters of the operator namespace only
+      try:
+        - script:
+            # The check is only rendered from operator 1.32.0, whatever the appVersion of this chart.
+            content: |
+              set -e
+              helm package ../../ --app-version 1.32.0 --destination /tmp/in-tree-backup-check-single-namespace
+              helm upgrade --namespace cnpg-system --set config.clusterWide=false \
+                cnpg /tmp/in-tree-backup-check-single-namespace/cloudnative-pg-*.tgz
+            check:
+              ($error != null): true
+              (contains($stderr, 'cnpg-system/in-tree-backup')): true
+              (contains($stderr, join('/', [$namespace, 'in-tree-backup']))): false
+    - name: Delete the clusters of the operator namespace
+      try:
+        - script:
+            content: |
+              kubectl delete clusters.postgresql.cnpg.io --all --namespace cnpg-system
+    - name: Verify that the upgrade succeeds with a namespaced check
+      try:
+        - script:
+            # No --wait: the operator image of that version may not exist yet.
+            content: |
+              set -e
+              helm upgrade --namespace cnpg-system --set config.clusterWide=false \
+                cnpg /tmp/in-tree-backup-check-single-namespace/cloudnative-pg-*.tgz
+              helm get hooks --namespace cnpg-system cnpg
+            check:
+              ($error == null): true
+              (contains($stdout, 'RoleBinding')): true
+              (contains($stdout, 'ClusterRole')): false
