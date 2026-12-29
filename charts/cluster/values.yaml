@@ -86,6 +86,11 @@ recovery:
   provider: s3
   s3:
     region: ""
+    regionSecretRef:
+      # -- Name of the secret containing the S3 region.
+      name: ""
+      # -- Key containing the S3 region.
+      key: ""
     bucket: ""
     path: "/"
     accessKey: ""
@@ -570,6 +575,11 @@ backups:
   provider: s3
   s3:
     region: ""
+    regionSecretRef:
+      # -- Name of the secret containing the S3 region.
+      name: ""
+      # -- Key containing the S3 region.
+      key: ""
     bucket: ""
     path: "/"
     accessKey: ""
@@ -676,6 +686,11 @@ replica:
       provider: ""
       s3:
         region: ""
+        regionSecretRef:
+          # -- Name of the secret containing the S3 region.
+          name: ""
+          # -- Key containing the S3 region.
+          key: ""
         bucket: ""
         path: "/"
         accessKey: ""

@@ -33,6 +33,12 @@
       name: {{ $secretName }}
       key: ACCESS_SECRET_KEY
   {{- end }}
+  {{- $regionSecretRef := default dict .scope.s3.regionSecretRef }}
+  {{- if or $regionSecretRef.name $regionSecretRef.key }}
+    region:
+      name: {{ required "s3.regionSecretRef.name is required" $regionSecretRef.name | quote }}
+      key: {{ required "s3.regionSecretRef.key is required" $regionSecretRef.key | quote }}
+  {{- end }}
 {{- else if eq .scope.provider "azure" }}
   {{- if empty .scope.destinationPath }}
   destinationPath: "https://{{ required "You need to specify Azure storageAccount if destinationPath is not specified." .scope.azure.storageAccount }}.{{ .scope.azure.serviceName }}.core.windows.net/{{ .scope.azure.containerName }}{{ .scope.azure.path }}"

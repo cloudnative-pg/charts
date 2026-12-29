@@ -191,6 +191,22 @@
               "default": "",
               "type": "string"
             },
+            "regionSecretRef": {
+              "properties": {
+                "key": {
+                  "default": "",
+                  "description": "Key containing the S3 region.",
+                  "type": "string"
+                },
+                "name": {
+                  "default": "",
+                  "description": "Name of the secret containing the S3 region.",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
             "secretKey": {
               "default": "",
               "type": "string"
@@ -1199,6 +1215,22 @@
               "default": "",
               "type": "string"
             },
+            "regionSecretRef": {
+              "properties": {
+                "key": {
+                  "default": "",
+                  "description": "Key containing the S3 region.",
+                  "type": "string"
+                },
+                "name": {
+                  "default": "",
+                  "description": "Name of the secret containing the S3 region.",
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "type": "object"
+            },
             "secretKey": {
               "default": "",
               "type": "string"
@@ -1385,6 +1417,22 @@
                     "region": {
                       "default": "",
                       "type": "string"
+                    },
+                    "regionSecretRef": {
+                      "properties": {
+                        "key": {
+                          "default": "",
+                          "description": "Key containing the S3 region.",
+                          "type": "string"
+                        },
+                        "name": {
+                          "default": "",
+                          "description": "Name of the secret containing the S3 region.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [],
+                      "type": "object"
                     },
                     "secretKey": {
                       "default": "",
