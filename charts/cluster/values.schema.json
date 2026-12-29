@@ -334,6 +334,11 @@
           "required": [],
           "type": "object"
         },
+        "description": {
+          "default": "",
+          "description": "Description of the PostgreSQL cluster.",
+          "type": "string"
+        },
         "enablePDB": {
           "default": true,
           "description": "Allow to disable PDB, mainly useful for upgrade of single-instance clusters or development purposes\nSee: https://cloudnative-pg.io/documentation/current/kubernetes_upgrade/#pod-disruption-budgets",
