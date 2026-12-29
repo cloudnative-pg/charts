@@ -414,6 +414,13 @@
               },
               "type": "array"
             },
+            "customQueriesConfigMap": {
+              "description": "References to existing ConfigMaps containing custom queries.",
+              "items": {
+                "required": []
+              },
+              "type": "array"
+            },
             "customQueriesSecret": {
               "description": "The list of secrets containing the custom queries",
               "items": {
