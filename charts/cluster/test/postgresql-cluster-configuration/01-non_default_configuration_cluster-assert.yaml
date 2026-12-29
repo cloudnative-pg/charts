@@ -12,6 +12,14 @@ spec:
   postgresUID: 1001
   postgresGID: 1002
   instances: 2
+  probes:
+    startup:
+      type: streaming
+      maximumLag: 16Mi
+    liveness:
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 10
   replicationSlots:
     highAvailability:
       enabled: true

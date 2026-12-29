@@ -1,0 +1,29 @@
+suite: cluster probes
+templates:
+  - templates/cluster.yaml
+tests:
+  - it: leaves probes unset by default
+    asserts:
+      - notExists:
+          path: spec.probes
+  - it: passes probe configuration through including false values
+    set:
+      cluster.probes:
+        startup:
+          type: streaming
+          maximumLag: 16Mi
+        liveness:
+          isolationCheck:
+            enabled: false
+        readiness:
+          periodSeconds: 5
+    asserts:
+      - equal:
+          path: spec.probes.startup.maximumLag
+          value: 16Mi
+      - equal:
+          path: spec.probes.liveness.isolationCheck.enabled
+          value: false
+      - equal:
+          path: spec.probes.readiness.periodSeconds
+          value: 5

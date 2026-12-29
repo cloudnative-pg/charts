@@ -300,6 +300,10 @@ cluster:
   affinity:
     topologyKey: topology.kubernetes.io/zone
 
+  # -- Configure startup, readiness and liveness probes. Omit to use operator defaults.
+  # See: https://cloudnative-pg.io/docs/current/instance_manager/#probes
+  probes: {}
+
   # -- Env follows the Env format to pass environment variables to the pods created in the cluster
   env: []
     # - name: MY_CUSTOM_FLAG
