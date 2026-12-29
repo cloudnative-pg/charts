@@ -24,8 +24,8 @@ bootstrap:
       - CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
       {{- end }}
       {{- with .Values.cluster.initdb }}
-          {{- range .postInitApplicationSQL }}
-            {{- printf "- %s" . | nindent 6 }}
+          {{- with .postInitApplicationSQL }}
+            {{- toYaml . | nindent 6 }}
           {{- end -}}
       {{- end -}}
     {{- end }}
