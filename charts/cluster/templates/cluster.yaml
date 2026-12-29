@@ -10,6 +10,9 @@ metadata:
   labels:
     {{- include "cluster.labels" . | nindent 4 }}
 spec:
+  {{- with .Values.cluster.description }}
+  description: {{ . | quote }}
+  {{- end }}
   instances: {{ .Values.cluster.instances }}
   {{- include "cluster.image" . | trim | nindent 2 }}
   imagePullPolicy: {{ .Values.cluster.imagePullPolicy }}

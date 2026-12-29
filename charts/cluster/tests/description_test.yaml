@@ -1,0 +1,15 @@
+suite: cluster description
+templates:
+  - templates/cluster.yaml
+tests:
+  - it: leaves the description unset by default
+    asserts:
+      - notExists:
+          path: spec.description
+  - it: renders descriptions with YAML special characters as strings
+    set:
+      cluster.description: "Database: reporting #1"
+    asserts:
+      - equal:
+          path: spec.description
+          value: "Database: reporting #1"

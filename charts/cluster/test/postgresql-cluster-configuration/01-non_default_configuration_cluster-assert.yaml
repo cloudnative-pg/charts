@@ -7,6 +7,7 @@ metadata:
   annotations:
       foo: bar
 spec:
+  description: "Test cluster: non-default configuration"
   imageName: ghcr.io/cloudnative-pg/crazycustomimage:99.99
   imagePullPolicy: Always
   postgresUID: 1001

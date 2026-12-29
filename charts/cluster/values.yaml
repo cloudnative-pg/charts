@@ -197,6 +197,9 @@ recovery:
 
 
 cluster:
+  # -- Description of the PostgreSQL cluster.
+  description: ""
+
   # -- Number of instances
   instances: 3
 
