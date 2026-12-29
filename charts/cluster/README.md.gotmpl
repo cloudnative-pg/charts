@@ -68,6 +68,22 @@ backups:
 +       name: barman-cloud.cloudnative-pg.io
 ```
 
+For S3-compatible storage, an existing secret can provide the region used by
+Barman. Set both the secret name and key:
+
+```yaml
+backups:
+  s3:
+    regionSecretRef:
+      name: storage-region
+      key: REGION
+```
+
+Equivalent settings are available under `recovery.s3` and
+`replica.origin.objectStore.s3`. This is separate from `s3.region`, which
+the chart uses to construct the default AWS endpoint when `endpointURL` is
+not set. The referenced secret must already contain the specified key.
+
 
 Getting Started
 ---------------

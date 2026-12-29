@@ -62,6 +62,22 @@ backups:
 +       name: barman-cloud.cloudnative-pg.io
 ```
 
+For S3-compatible storage, an existing secret can provide the region used by
+Barman. Set both the secret name and key:
+
+```yaml
+backups:
+  s3:
+    regionSecretRef:
+      name: storage-region
+      key: REGION
+```
+
+Equivalent settings are available under `recovery.s3` and
+`replica.origin.objectStore.s3`. This is separate from `s3.region`, which
+the chart uses to construct the default AWS endpoint when `endpointURL` is
+not set. The referenced secret must already contain the specified key.
+
 Getting Started
 ---------------
 
@@ -185,6 +201,8 @@ Kubernetes: `>=1.29.0-0`
 | backups.s3.inheritFromIAMRole | bool | `false` | Use the role based authentication without providing explicitly the keys |
 | backups.s3.path | string | `"/"` |  |
 | backups.s3.region | string | `""` |  |
+| backups.s3.regionSecretRef.key | string | `""` | Key containing the S3 region. |
+| backups.s3.regionSecretRef.name | string | `""` | Name of the secret containing the S3 region. |
 | backups.s3.secretKey | string | `""` |  |
 | backups.scheduledBackups[0].backupOwnerReference | string | `"self"` | Backup owner reference |
 | backups.scheduledBackups[0].method | string | `"barmanObjectStore"` | Backup method, can be `barmanObjectStore` (default), `volumeSnapshot` or `plugin`. |
@@ -341,6 +359,8 @@ Kubernetes: `>=1.29.0-0`
 | recovery.s3.inheritFromIAMRole | bool | `false` | Use the role based authentication without providing explicitly the keys |
 | recovery.s3.path | string | `"/"` |  |
 | recovery.s3.region | string | `""` |  |
+| recovery.s3.regionSecretRef.key | string | `""` | Key containing the S3 region. |
+| recovery.s3.regionSecretRef.name | string | `""` | Name of the secret containing the S3 region. |
 | recovery.s3.secretKey | string | `""` |  |
 | recovery.secret.create | bool | `true` | Whether to create a secret for the backup credentials |
 | recovery.secret.name | string | `""` | Name of the backup credentials secret |
@@ -371,6 +391,8 @@ Kubernetes: `>=1.29.0-0`
 | replica.origin.objectStore.s3.inheritFromIAMRole | bool | `false` | Use the role based authentication without providing explicitly the keys |
 | replica.origin.objectStore.s3.path | string | `"/"` |  |
 | replica.origin.objectStore.s3.region | string | `""` |  |
+| replica.origin.objectStore.s3.regionSecretRef.key | string | `""` | Key containing the S3 region. |
+| replica.origin.objectStore.s3.regionSecretRef.name | string | `""` | Name of the secret containing the S3 region. |
 | replica.origin.objectStore.s3.secretKey | string | `""` |  |
 | replica.origin.objectStore.secret.create | bool | `true` | Whether to create a secret for the backup credentials |
 | replica.origin.objectStore.secret.name | string | `""` | Name of the backup credentials secret |
