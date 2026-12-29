@@ -1,0 +1,32 @@
+suite: bootstrap SQL serialization
+templates:
+  - templates/cluster.yaml
+tests:
+  - it: preserves special characters and multiline SQL as strings
+    set:
+      cluster.initdb.postInitApplicationSQL:
+        - "COMMENT ON TABLE mytable IS 'description: example';"
+        - |
+          SELECT 'first line';
+          SELECT 'second line';
+    asserts:
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[0]
+          value: "COMMENT ON TABLE mytable IS 'description: example';"
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[1]
+          value: |
+            SELECT 'first line';
+            SELECT 'second line';
+  - it: keeps generated extensions before user SQL
+    set:
+      type: postgis
+      cluster.initdb.postInitApplicationSQL:
+        - SELECT 1;
+    asserts:
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[0]
+          value: CREATE EXTENSION IF NOT EXISTS postgis;
+      - equal:
+          path: spec.bootstrap.initdb.postInitApplicationSQL[4]
+          value: SELECT 1;

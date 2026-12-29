@@ -137,6 +137,10 @@ cluster:
       name: mydb-secret
     postInitApplicationSQL:
       - CREATE TABLE mytable (id serial PRIMARY KEY, name VARCHAR(255));
+      - "COMMENT ON TABLE mytable IS 'description: example';"
+      - |
+        INSERT INTO mytable (name)
+        VALUES ('multiline');
     postInitTemplateSQL:
       - CREATE TABLE mytable (id serial PRIMARY KEY, name VARCHAR(255));
     postInitSQL:
