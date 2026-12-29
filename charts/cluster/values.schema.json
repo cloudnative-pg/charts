@@ -602,6 +602,11 @@
           "default": "",
           "type": "string"
         },
+        "probes": {
+          "description": "Configure startup, readiness and liveness probes. Omit to use operator defaults.\nSee: https://cloudnative-pg.io/docs/current/instance_manager/#probes",
+          "required": [],
+          "type": "object"
+        },
         "projectedVolumeTemplate": {
           "description": "Mount custom files in the PostgreSQL Pods through `spec.projectedVolumeTemplate`.\nSee: https://cloudnative-pg.io/documentation/current/cluster_conf/#projected-volumes",
           "required": [],

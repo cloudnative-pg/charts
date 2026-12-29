@@ -40,6 +40,14 @@ cluster:
   startDelay: 120
   failoverDelay: 30
   logLevel: warning
+  probes:
+    startup:
+      type: streaming
+      maximumLag: 16Mi
+    liveness:
+      periodSeconds: 10
+    readiness:
+      periodSeconds: 10
   affinity:
     topologyKey: kubernetes.io/hostname
     nodeAffinity:
