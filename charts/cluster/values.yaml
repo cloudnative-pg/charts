@@ -411,6 +411,11 @@ cluster:
     #          usage: GAUGE
     #          description: "Cache hit ratio"
 
+    # -- References to existing ConfigMaps containing custom queries.
+    customQueriesConfigMap: []
+    #  - name: custom-queries
+    #    key: queries.yaml
+
     # TLS usage for monitoring
     tls:
       # -- Whether to enable TLS on the metrics port.

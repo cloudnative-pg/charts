@@ -1,0 +1,40 @@
+suite: external custom query ConfigMaps
+templates:
+  - templates/cluster.yaml
+tests:
+  - it: leaves references unset by default
+    asserts:
+      - notExists:
+          path: spec.monitoring.customQueriesConfigMap
+  - it: references external ConfigMaps without creating inline metrics
+    set:
+      cluster.monitoring.customQueriesConfigMap:
+        - name: existing-metrics
+          key: queries.yaml
+    asserts:
+      - equal:
+          path: spec.monitoring.customQueriesConfigMap
+          value:
+            - name: existing-metrics
+              key: queries.yaml
+  - it: preserves generated and external references together
+    set:
+      cluster.monitoring.customQueries:
+        - name: example
+          query: SELECT 1
+          metrics: []
+      cluster.monitoring.customQueriesConfigMap:
+        - name: existing-metrics
+          key: queries.yaml
+    asserts:
+      - equal:
+          path: spec.monitoring.customQueriesConfigMap[0].key
+          value: custom-queries
+      - matchRegex:
+          path: spec.monitoring.customQueriesConfigMap[0].name
+          pattern: -monitoring$
+      - equal:
+          path: spec.monitoring.customQueriesConfigMap[1]
+          value:
+            name: existing-metrics
+            key: queries.yaml
